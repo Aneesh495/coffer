@@ -31,11 +31,11 @@ build-c:
 		$(CC) $(CFLAGS) -c $(C_SRC_DIR)/merkle/merkle_tree.c -o $(BIN_DIR)/merkle_tree.o; \
 	fi
 	@if [ -f "$(BIN_DIR)/fixed_point.o" ] && [ -f "$(BIN_DIR)/netting_engine.o" ] && [ -f "$(BIN_DIR)/merkle_tree.o" ]; then \
-		ar rcs $(BIN_DIR)/libcoffer_accel.a $(BIN_DIR)/fixed_point.o $(BIN_DIR)/netting_engine.o $(BIN_DIR)/merkle_tree.o; \
+		ar rcs $(BIN_DIR)/libcoffer_accel.a $(BIN_DIR)/fixed_point.o $(BIN_DIR)/netting_engine.o $(BIN_DIR)/merkle_tree.o && \
 		echo "Archived $(BIN_DIR)/libcoffer_accel.a successfully."; \
 	fi
 	@if [ -d "$(C_SRC_DIR)/bench" ]; then \
-		$(CC) $(CFLAGS) $(C_SRC_DIR)/bench/coffer_bench.c $(C_SRC_DIR)/bench/hdr_histogram.c $(BIN_DIR)/libcoffer_accel.a -o $(BIN_DIR)/coffer-bench -lpthread; \
+		$(CC) $(CFLAGS) $(C_SRC_DIR)/bench/coffer_bench.c $(C_SRC_DIR)/bench/hdr_histogram.c $(BIN_DIR)/libcoffer_accel.a -o $(BIN_DIR)/coffer-bench -lpthread && \
 		echo "Compiled $(BIN_DIR)/coffer-bench successfully."; \
 	fi
 
