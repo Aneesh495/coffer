@@ -83,7 +83,8 @@ class CofferClient:
                     return {}
                 return json.loads(resp_bytes.decode("utf-8"))
         except urllib.error.HTTPError as e:
-            err_body = e.read().decode("utf-8", errors="replace")
+            with e:
+                err_body = e.read().decode("utf-8", errors="replace")
             try:
                 err_json = json.loads(err_body)
                 msg = err_json.get("message", err_body)
