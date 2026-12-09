@@ -2,8 +2,11 @@
 Unit test suite for Coffer Python SDK core models, authentication, and client.
 """
 
-import unittest
+import io
 import time
+import unittest
+import urllib.error
+from unittest.mock import patch
 from coffer_sdk.models import (
     Institution,
     Party,
@@ -69,6 +72,21 @@ class TestCofferSdkModels(unittest.TestCase):
         self.assertEqual(recovered.idempotency_key, req.idempotency_key)
         self.assertEqual(recovered.debtor.account_id, "ACT-DEBTOR")
         self.assertEqual(recovered.creditor.institution.bic, "BOFAUS3NXXX")
+
+
+class TestCofferClientErrors(unittest.TestCase):
+
+    def test_http_error_response_is_closed_after_decoding(self):
+        body = io.BytesIO(b'{"message":"unavailable"}')
+        error = urllib.error.HTTPError(
+            "http://127.0.0.1:8990/health", 503, "Unavailable", {}, body
+        )
+        with patch("coffer_sdk.client.urllib.request.urlopen", side_effect=error):
+            with self.assertRaises(CofferApiError) as caught:
+                CofferClient().health()
+        self.assertEqual(caught.exception.status_code, 503)
+        self.assertEqual(caught.exception.payload, {"message": "unavailable"})
+        self.assertTrue(body.closed)
 
 
 class TestHmacAuthentication(unittest.TestCase):
