@@ -94,6 +94,8 @@ class CofferClient:
             raise CofferApiError(e.code, msg, err_json) from e
         except urllib.error.URLError as e:
             raise CofferApiError(0, f"Connection failed: {str(e.reason)}") from e
+        except TimeoutError as e:
+            raise CofferApiError(0, "Request timed out") from e
 
     def health(self) -> Dict[str, Any]:
         """Queries gateway health status."""
