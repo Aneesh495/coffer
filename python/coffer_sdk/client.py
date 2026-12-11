@@ -136,6 +136,9 @@ class CofferClient:
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 return resp.read().decode("utf-8")
+        except urllib.error.HTTPError as e:
+            with e:
+                raise CofferApiError(e.code, f"Metrics scrape failed: {e.reason}") from e
         except Exception as e:
             raise CofferApiError(0, f"Metrics scrape failed: {str(e)}") from e
 
