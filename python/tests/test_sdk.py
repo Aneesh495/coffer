@@ -89,6 +89,17 @@ class TestCofferClientErrors(unittest.TestCase):
         self.assertTrue(body.closed)
 
 
+    def test_metrics_preserves_http_failure_and_closes_body(self):
+        body = io.BytesIO(b'gateway temporarily unavailable')
+        error = urllib.error.HTTPError(
+            "http://127.0.0.1:8990/metrics", 503, "Unavailable", {}, body
+        )
+        with patch("coffer_sdk.client.urllib.request.urlopen", side_effect=error):
+            with self.assertRaises(CofferApiError) as caught:
+                CofferClient().get_metrics()
+        self.assertEqual(caught.exception.status_code, 503)
+        self.assertTrue(body.closed)
+
 class TestHmacAuthentication(unittest.TestCase):
 
     def setUp(self):
