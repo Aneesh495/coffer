@@ -79,5 +79,5 @@ check-dashes:
 	fi
 
 clean:
-	@rm -rf "$(BIN_DIR)" target build *.wal *.snap *.log data storage_data
-	@echo "Cleaned all build, runtime, and target artifacts."
+	@rm -rf "$(BIN_DIR)" target build
+	@echo "Cleaned build and target artifacts; left runtime files untouched."
