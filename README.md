@@ -165,6 +165,21 @@ The gateway initializes on:
 
 ---
 
+### Install the Python client
+
+From the repository root, build and install the SDK into a virtual environment:
+
+```sh
+python3 -m venv ../coffer-sdk-env
+. ../coffer-sdk-env/bin/activate
+python -m pip install .
+python -c 'from coffer_sdk import CofferClient; print(CofferClient().base_url)'
+```
+
+This installs only the dependency-free `coffer_sdk` client. It does not install
+the Ballerina gateway, native acceleration library, or simulation tools.
+Client construction does not contact the gateway.
+
 ## Technical Documentation Catalog
 
 - [System Architecture Specification](docs/ARCHITECTURE.md)
