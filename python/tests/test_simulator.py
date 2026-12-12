@@ -3,6 +3,9 @@ Unit test suite for bank network simulation and liquidity stress algorithms.
 """
 
 import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from unittest.mock import patch
 from simulator.bank_network_sim import BankNetworkSimulator, LocalMockEngine
 from simulator.liquidity_stress_sim import LiquidityStressSimulator
 from coffer_sdk.models import NettingObligation
@@ -51,6 +54,26 @@ class TestSimulatorEngines(unittest.TestCase):
         self.assertAlmostEqual(positions["BOFAUS3NXXX"], 100000.00, places=2)
         self.assertAlmostEqual(positions["CITIUS33XXX"], -50000.00, places=2)
         self.assertAlmostEqual(sum(positions.values()), 0.00, places=2)
+
+
+    def test_cascade_summary_reports_actual_unwind_result(self):
+        obligation = NettingObligation(
+            obligation_id="O1", debtor_bic="CHASUS33XXX",
+            creditor_bic="BOFAUS3NXXX", currency="USD", amount="5000000.00",
+        )
+        for random_value, expected, solvency in [
+            (0.99, "FAILED", "False (in 10 iterations)"),
+            (0.00, "SUCCESS", "True (in 1 iterations)"),
+        ]:
+            with self.subTest(result=expected):
+                sim = LiquidityStressSimulator()
+                output = StringIO()
+                with patch.object(sim, "generate_random_obligations", return_value=[obligation]), \
+                     patch("simulator.liquidity_stress_sim.random.random", return_value=random_value), \
+                     redirect_stdout(output):
+                    sim.run_stress_experiment(obligation_count=1)
+                self.assertIn(f"Post-Unwind Solvency Achieved : {solvency}", output.getvalue())
+                self.assertIn(f"Systemic Cascade Contained    : {expected}\n", output.getvalue())
 
 
 if __name__ == "__main__":
