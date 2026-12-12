@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "coffer-sdk"
+dynamic = ["version"]
+description = "Standard-library Python client for the Coffer payment gateway"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+
+[project.urls]
+Repository = "https://github.com/Aneesh495/coffer"
+
+[tool.setuptools]
+package-dir = {"" = "python"}
+packages = ["coffer_sdk"]
+
+[tool.setuptools.dynamic]
+version = {attr = "coffer_sdk.__version__"}
