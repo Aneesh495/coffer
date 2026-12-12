@@ -140,7 +140,8 @@ class LiquidityStressSimulator:
             print(f" Post-Unwind Solvency Achieved : {rec_feasible} (in {iteration} iterations)")
             print(f" Recovered Net Volume          : ${recovered.get('net_volume', 0.0):,.2f}")
             print(f" Netting Liquidity Savings     : {recovered.get('savings_ratio', 0.0) * 100:.2f}%")
-            print(" Systemic Cascade Contained    : SUCCESS")
+            outcome = "SUCCESS" if rec_feasible else "FAILED"
+            print(f" Systemic Cascade Contained    : {outcome}")
 
 
 def main():
