@@ -76,6 +76,18 @@ class TestCofferSdkModels(unittest.TestCase):
 
 class TestCofferClientErrors(unittest.TestCase):
 
+    def test_health_reports_a_malformed_success_response_as_a_coffer_error(self):
+        for payload in (b'["ok"]', b"truncated JSON", b"\xff"):
+            with self.subTest(payload=payload):
+                with patch("coffer_sdk.client.urllib.request.urlopen") as urlopen:
+                    response = urlopen.return_value.__enter__.return_value
+                    response.status = 200
+                    response.read.return_value = payload
+                    with self.assertRaisesRegex(CofferApiError, "expected a UTF-8 JSON object") as caught:
+                        CofferClient().health()
+                self.assertEqual(caught.exception.status_code, 200)
+                self.assertEqual(caught.exception.payload, {})
+
     def test_http_error_response_is_closed_after_decoding(self):
         body = io.BytesIO(b'{"message":"unavailable"}')
         error = urllib.error.HTTPError(

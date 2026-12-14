@@ -81,7 +81,14 @@ class CofferClient:
                 resp_bytes = resp.read()
                 if not resp_bytes:
                     return {}
-                return json.loads(resp_bytes.decode("utf-8"))
+                message = "Invalid Coffer response: expected a UTF-8 JSON object"
+                try:
+                    decoded = json.loads(resp_bytes.decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError) as e:
+                    raise CofferApiError(resp.status, message) from e
+                if not isinstance(decoded, dict):
+                    raise CofferApiError(resp.status, message)
+                return decoded
         except urllib.error.HTTPError as e:
             with e:
                 err_body = e.read().decode("utf-8", errors="replace")
