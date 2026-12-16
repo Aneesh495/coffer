@@ -88,8 +88,9 @@ class LoadTester:
 
         with ThreadPoolExecutor(max_workers=concurrency) as executor:
             futures = [executor.submit(self._execute_single_transfer, i) for i in range(total_requests)]
-            for f in as_completed(futures):
-                pass
+            for future in as_completed(futures):
+                # A crashed worker is not a completed or rejected request.
+                future.result()
 
         duration = time.time() - start_time
         self.print_report(total_requests, concurrency, duration)
