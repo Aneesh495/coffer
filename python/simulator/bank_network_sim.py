@@ -108,6 +108,8 @@ class BankNetworkSimulator:
         )
 
     def run_simulation(self, total_transfers: int = 1000) -> Dict[str, Any]:
+        if type(total_transfers) is not int or total_transfers <= 0:
+            raise ValueError("total_transfers must be a positive transfer count")
         print(f"Starting Bank Network Simulation ({total_transfers} transfers, mock={self.use_mock})...")
         start_time = time.time()
         success = 0
@@ -177,6 +179,8 @@ def main():
     parser.add_argument("--mock", action="store_true", help="Run with in-memory mock engine")
     parser.add_argument("--url", default="http://127.0.0.1:8990", help="Coffer gateway REST URL")
     args = parser.parse_args()
+    if args.transfers <= 0:
+        parser.error("--transfers must be a positive transfer count")
 
     client = None if args.mock else CofferClient(base_url=args.url)
     sim = BankNetworkSimulator(client=client, use_mock=args.mock)
