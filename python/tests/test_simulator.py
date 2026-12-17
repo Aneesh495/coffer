@@ -2,6 +2,9 @@
 Unit test suite for bank network simulation and liquidity stress algorithms.
 """
 
+from pathlib import Path
+import subprocess
+import sys
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
@@ -33,6 +36,19 @@ class TestSimulatorEngines(unittest.TestCase):
         self.assertEqual(res["failed"], 0)
         self.assertGreater(res["gross_volume"], 0.0)
         self.assertGreater(res["rate_tps"], 0.0)
+
+    def test_bank_network_cli_rejects_nonpositive_transfer_counts(self):
+        python_dir = Path(__file__).resolve().parents[1]
+        for value in ("0", "-2"):
+            with self.subTest(value=value):
+                result = subprocess.run(
+                    [sys.executable, "-m", "simulator.bank_network_sim", "--mock", "-n", value],
+                    cwd=python_dir, capture_output=True, text=True, timeout=10,
+                )
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertIn("must be a positive transfer count", result.stderr)
+                self.assertNotIn("Starting Bank Network Simulation", result.stdout)
+                self.assertNotIn("Traceback", result.stderr)
 
     def test_liquidity_stress_netting_zero_sum(self):
         sim = LiquidityStressSimulator()
