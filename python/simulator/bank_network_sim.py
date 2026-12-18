@@ -133,10 +133,13 @@ class BankNetworkSimulator:
             else:
                 try:
                     resp = self.client.execute_transfer(req)
-                    success += 1
-                    total_vol += amt
-                    r = resp.selected_rail
-                    rail_counts[r] = rail_counts.get(r, 0) + 1
+                    if resp.state == "SETTLED":
+                        success += 1
+                        total_vol += amt
+                        r = resp.selected_rail
+                        rail_counts[r] = rail_counts.get(r, 0) + 1
+                    else:
+                        failed += 1
                 except (CofferApiError, Exception):
                     failed += 1
 

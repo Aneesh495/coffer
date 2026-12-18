@@ -8,10 +8,11 @@ import sys
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from simulator.bank_network_sim import BankNetworkSimulator, LocalMockEngine
 from simulator.liquidity_stress_sim import LiquidityStressSimulator
-from coffer_sdk.models import NettingObligation
+from coffer_sdk.client import CofferClient
+from coffer_sdk.models import NettingObligation, TransferResponse
 
 
 class TestSimulatorEngines(unittest.TestCase):
@@ -36,6 +37,25 @@ class TestSimulatorEngines(unittest.TestCase):
         self.assertEqual(res["failed"], 0)
         self.assertGreater(res["gross_volume"], 0.0)
         self.assertGreater(res["rate_tps"], 0.0)
+
+    def test_remote_simulation_does_not_count_unsettled_responses_as_cleared(self):
+        client = Mock(spec=CofferClient)
+        client.execute_transfer.side_effect = [
+            TransferResponse("payment-1", "id-1", "QUARANTINED", "FEDNOW", 0, "", ""),
+            TransferResponse("payment-2", "id-2", "SETTLED", "RTP", 1, "ref-2", ""),
+        ]
+        sim = BankNetworkSimulator(client=client)
+        request = sim.generate_random_transfer()
+        request.amount = "25.00"
+        with patch.object(sim, "generate_random_transfer", return_value=request), \
+             redirect_stdout(StringIO()) as output:
+            result = sim.run_simulation(total_transfers=2)
+
+        self.assertEqual(result["success"], 1)
+        self.assertEqual(result["failed"], 1)
+        self.assertEqual(result["gross_volume"], 25.00)
+        self.assertEqual(result["rail_breakdown"], {"RTP": 1})
+        self.assertIn("1 (50.0%)", output.getvalue())
 
     def test_bank_network_cli_rejects_nonpositive_transfer_counts(self):
         python_dir = Path(__file__).resolve().parents[1]
