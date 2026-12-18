@@ -9,6 +9,24 @@ from bench.load_tester import LoadTester
 
 
 class LoadTesterReportTest(unittest.TestCase):
+    def test_even_sample_reports_midpoint_median_and_nearest_rank_p75(self):
+        tester = LoadTester(use_mock=True)
+        tester.latencies_us = [70, 10, 110, 20]
+        out = StringIO()
+        with redirect_stdout(out):
+            tester.print_report(total_ops=4, concurrency=2, duration_sec=1.0)
+        report = out.getvalue()
+        self.assertRegex(report, r"p50 \(Median\) +: +45 us")
+        self.assertRegex(report, r"p75 +: +70 us")
+        self.assertRegex(report, r"p99 +: +110 us")
+
+    def test_empty_samples_report_zero_latency(self):
+        tester = LoadTester(use_mock=True)
+        out = StringIO()
+        with redirect_stdout(out):
+            tester.print_report(total_ops=0, concurrency=2, duration_sec=1.0)
+        self.assertRegex(out.getvalue(), r"p50 \(Median\) +: +0 us")
+
     def test_unexpected_worker_error_prevents_report(self):
         tester = LoadTester(use_mock=True)
         out = StringIO()

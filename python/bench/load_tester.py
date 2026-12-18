@@ -5,6 +5,8 @@ microsecond latency distributions, and circuit-breaker behavior.
 """
 
 import sys
+import math
+import statistics
 import time
 import uuid
 import argparse
@@ -102,9 +104,11 @@ class LoadTester:
         def pct(p: float) -> int:
             if not sorted_lat:
                 return 0
-            idx = int(len(sorted_lat) * (p / 100.0))
-            idx = min(idx, len(sorted_lat) - 1)
+            # For upper percentiles choose the first sample reaching the rank.
+            idx = math.ceil(len(sorted_lat) * (p / 100.0)) - 1
             return sorted_lat[idx]
+
+        median = statistics.median(sorted_lat) if sorted_lat else 0
 
         print("\n================================================================================")
         print(" COFFER HTTP REST GATEWAY LOAD TEST REPORT")
@@ -117,7 +121,7 @@ class LoadTester:
         print(f" Aggregated Throughput   : {throughput:.2f} requests/second")
         print("--------------------------------------------------------------------------------")
         print(" Ingress Latency Distribution:")
-        print(f"   p50 (Median)          : {pct(50.0):>8} us ({pct(50.0) / 1000.0:.2f} ms)")
+        print(f"   p50 (Median)          : {median:>8g} us ({median / 1000.0:.2f} ms)")
         print(f"   p75                   : {pct(75.0):>8} us ({pct(75.0) / 1000.0:.2f} ms)")
         print(f"   p90                   : {pct(90.0):>8} us ({pct(90.0) / 1000.0:.2f} ms)")
         print(f"   p95                   : {pct(95.0):>8} us ({pct(95.0) / 1000.0:.2f} ms)")
