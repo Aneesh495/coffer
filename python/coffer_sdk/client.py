@@ -79,8 +79,6 @@ class CofferClient:
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 resp_bytes = resp.read()
-                if not resp_bytes:
-                    return {}
                 message = "Invalid Coffer response: expected a UTF-8 JSON object"
                 try:
                     decoded = json.loads(resp_bytes.decode("utf-8"))

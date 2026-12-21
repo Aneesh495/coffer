@@ -77,7 +77,7 @@ class TestCofferSdkModels(unittest.TestCase):
 class TestCofferClientErrors(unittest.TestCase):
 
     def test_health_reports_a_malformed_success_response_as_a_coffer_error(self):
-        for payload in (b'["ok"]', b"truncated JSON", b"\xff"):
+        for payload in (b"", b'["ok"]', b"truncated JSON", b"\xff"):
             with self.subTest(payload=payload):
                 with patch("coffer_sdk.client.urllib.request.urlopen") as urlopen:
                     response = urlopen.return_value.__enter__.return_value
