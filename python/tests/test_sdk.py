@@ -52,6 +52,16 @@ class TestCofferSdkModels(unittest.TestCase):
         self.assertEqual(recovered.id, "ACT-001")
         self.assertEqual(recovered.held_balance, "5000.00")
 
+    def test_account_active_must_be_a_json_boolean(self):
+        base = dict(id="ACT-001", bic="TEST", currency="USD", category="ASSET")
+        self.assertTrue(Account.from_dict(base).is_active)
+        for valid in (True, False):
+            self.assertIs(Account.from_dict({**base, "is_active": valid}).is_active, valid)
+        for malformed in ("false", "true", 0, 1, None, [], {}):
+            with self.subTest(malformed=malformed):
+                with self.assertRaisesRegex(ValueError, "is_active must be a boolean"):
+                    Account.from_dict({**base, "is_active": malformed})
+
     def test_transfer_request_serialization(self):
         debtor_inst = Institution(bic="CHASUS33XXX", name="JPMorgan", country="US")
         creditor_inst = Institution(bic="BOFAUS3NXXX", name="Bank of America", country="US")
