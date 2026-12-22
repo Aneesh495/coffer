@@ -84,6 +84,9 @@ class Account:
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "Account":
+        active = data.get("is_active", True)
+        if type(active) is not bool:
+            raise ValueError("is_active must be a boolean")
         return cls(
             id=data["id"],
             bic=data["bic"],
@@ -91,7 +94,7 @@ class Account:
             category=data["category"],
             balance=str(data.get("balance", "0.00")),
             held_balance=str(data.get("held_balance", "0.00")),
-            is_active=bool(data.get("is_active", True)),
+            is_active=active,
             metadata=dict(data.get("metadata", {}))
         )
 
