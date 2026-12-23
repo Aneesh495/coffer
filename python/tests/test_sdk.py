@@ -62,6 +62,15 @@ class TestCofferSdkModels(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "is_active must be a boolean"):
                     Account.from_dict({**base, "is_active": malformed})
 
+    def test_netting_balance_must_be_a_json_boolean(self):
+        base = {"cycle_id": "test-cycle"}
+        self.assertFalse(NettingResult.from_dict(base).is_balanced)
+        for value in (True, False):
+            self.assertIs(NettingResult.from_dict({**base, "is_balanced": value}).is_balanced, value)
+        for value in ("false", "true", 0, 1, None, [], {}):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "is_balanced must be a boolean"):
+                NettingResult.from_dict({**base, "is_balanced": value})
+
     def test_transfer_request_serialization(self):
         debtor_inst = Institution(bic="CHASUS33XXX", name="JPMorgan", country="US")
         creditor_inst = Institution(bic="BOFAUS3NXXX", name="Bank of America", country="US")
@@ -97,6 +106,16 @@ class TestCofferClientErrors(unittest.TestCase):
                         CofferClient().health()
                 self.assertEqual(caught.exception.status_code, 200)
                 self.assertEqual(caught.exception.payload, {})
+
+    def test_netting_client_does_not_turn_string_false_into_balanced(self):
+        with patch("coffer_sdk.client.urllib.request.urlopen") as urlopen:
+            wire = urlopen.return_value.__enter__.return_value
+            wire.status = 200
+            wire.read.return_value = b'{"cycle_id":"test-cycle","is_balanced":"false"}'
+            with self.assertRaisesRegex(ValueError, "is_balanced must be a boolean"):
+                CofferClient().execute_netting_cycle([])
+            wire.read.return_value = b'{"cycle_id":"test-cycle","is_balanced":false}'
+            self.assertIs(CofferClient().execute_netting_cycle([]).is_balanced, False)
 
     def test_http_error_response_is_closed_after_decoding(self):
         body = io.BytesIO(b'{"message":"unavailable"}')

@@ -219,13 +219,16 @@ class NettingResult:
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "NettingResult":
+        balanced = data.get("is_balanced", False)
+        if type(balanced) is not bool:
+            raise ValueError("is_balanced must be a boolean")
         return cls(
             cycle_id=data["cycle_id"],
             total_gross_obligations=int(data.get("total_gross_obligations", 0)),
             gross_volume=str(data.get("gross_volume", "0.00")),
             net_settlement_volume=str(data.get("net_settlement_volume", "0.00")),
             liquidity_savings_ratio=float(data.get("liquidity_savings_ratio", 0.0)),
-            is_balanced=bool(data.get("is_balanced", False))
+            is_balanced=balanced
         )
 
 
