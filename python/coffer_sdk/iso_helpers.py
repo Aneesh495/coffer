@@ -21,7 +21,7 @@ class Iso20022Helper:
         # Handle namespaces if present
         def find_element(elem: ET.Element, tag: str) -> Optional[ET.Element]:
             for child in elem.iter():
-                if child.tag.endswith(tag):
+                if child.tag.rsplit("}", 1)[-1] == tag:
                     return child
             return None
 
@@ -67,7 +67,7 @@ class Iso20022Helper:
         root = ET.fromstring(xml_content)
         def find_element(elem: ET.Element, tag: str) -> Optional[ET.Element]:
             for child in elem.iter():
-                if child.tag.endswith(tag):
+                if child.tag.rsplit("}", 1)[-1] == tag:
                     return child
             return None
 
@@ -104,9 +104,16 @@ class Iso20022Helper:
         """
         try:
             root = ET.fromstring(xml_content)
-            has_fitoficstmr = any(c.tag.endswith("FIToFICstmrCdtTrf") for c in root.iter())
-            has_grphdr = any(c.tag.endswith("GrpHdr") for c in root.iter())
-            has_txinf = any(c.tag.endswith("CdtTrfTxInf") for c in root.iter())
-            return has_fitoficstmr and has_grphdr and has_txinf
+            # This is a basic hierarchy check, not ISO XSD validation.
+            def local_name(elem):
+                return elem.tag.rsplit("}", 1)[-1]
+            if local_name(root) != "Document":
+                return False
+            for transfer in root:
+                if local_name(transfer) == "FIToFICstmrCdtTrf":
+                    child_names = {local_name(child) for child in transfer}
+                    if {"GrpHdr", "CdtTrfTxInf"} <= child_names:
+                        return True
+            return False
         except ET.ParseError:
             return False
