@@ -50,6 +50,20 @@ int main(void) {
     coffer_fp_t quot;
     bool div_ok = coffer_fp_div(a, b, &quot);
     assert(div_ok);
+    assert(quot.raw == (a.raw / b.raw) * COFFER_FP_SCALE_FACTOR +
+           (__int128_t)666777740753082305LL);
+    coffer_fp_t numerator = {COFFER_FP_SCALE_FACTOR * 5};
+    coffer_fp_t denominator = {COFFER_FP_SCALE_FACTOR * 2};
+    assert(coffer_fp_div(numerator, denominator, &quot));
+    assert(quot.raw == COFFER_FP_SCALE_FACTOR * 2 + COFFER_FP_SCALE_FACTOR / 2);
+    numerator.raw = -numerator.raw;
+    assert(coffer_fp_div(numerator, denominator, &quot));
+    assert(quot.raw == -(COFFER_FP_SCALE_FACTOR * 2 + COFFER_FP_SCALE_FACTOR / 2));
+    assert(coffer_fp_div(minimum, minimum, &quot));
+    assert(quot.raw == COFFER_FP_SCALE_FACTOR);
+    coffer_fp_t one = {1};
+    assert(!coffer_fp_div(minimum, one, &quot));
+    assert(quot.raw == COFFER_FP_SCALE_FACTOR);
 
     /* Balance Verification */
     coffer_fp_t debits[2] = { a, b };
