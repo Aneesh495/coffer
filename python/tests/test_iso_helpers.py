@@ -88,6 +88,29 @@ class TestIso20022Helper(unittest.TestCase):
         self.assertTrue(Iso20022Helper.validate_pacs008_structure(
             "<Document><FIToFICstmrCdtTrf><GrpHdr/><CdtTrfTxInf/></FIToFICstmrCdtTrf></Document>"))
 
+    def test_single_transaction_parser_rejects_batch_or_missing_records(self):
+        import copy
+        import xml.etree.ElementTree as ET
+        for parser, sample, tag in (
+            (Iso20022Helper.parse_pacs008, SAMPLE_PACS008, "CdtTrfTxInf"),
+            (Iso20022Helper.parse_pacs002, SAMPLE_PACS002, "TxInfAndSts"),
+        ):
+            doc = ET.fromstring(sample)
+            parent = doc[0]
+            tx = next(child for child in parent if child.tag.rsplit("}", 1)[-1] == tag)
+            parent.append(copy.deepcopy(tx))
+            with self.subTest(tag=tag, count=2), self.assertRaisesRegex(ValueError, "exactly one transaction"):
+                parser(ET.tostring(doc, encoding="unicode"))
+            parent.remove(parent[-1])
+            parent.remove(tx)
+            with self.subTest(tag=tag, count=0), self.assertRaisesRegex(ValueError, "exactly one transaction"):
+                parser(ET.tostring(doc, encoding="unicode"))
+
+    def test_pacs002_preserves_original_group_message_id(self):
+        sample = SAMPLE_PACS002.replace("<OrgnlMsgId>MSG-2026-0001</OrgnlMsgId>", "")
+        sample = sample.replace("<TxInfAndSts>", "<OrgnlGrpInfAndSts><OrgnlMsgId>MSG-2026-0001</OrgnlMsgId></OrgnlGrpInfAndSts><TxInfAndSts>")
+        self.assertEqual(Iso20022Helper.parse_pacs002(sample)["original_message_id"], "MSG-2026-0001")
+
     def test_parse_pacs002(self):
         res = Iso20022Helper.parse_pacs002(SAMPLE_PACS002)
         self.assertEqual(res["message_id"], "MSG-STAT-001")
