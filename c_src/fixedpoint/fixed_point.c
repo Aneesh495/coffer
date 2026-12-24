@@ -74,18 +74,16 @@ bool coffer_fp_from_string(const char *str, coffer_fp_t *out) {
 void coffer_fp_to_string(coffer_fp_t val, char *buffer, size_t buffer_size, int decimals) {
     if (!buffer || buffer_size == 0) return;
 
-    __int128_t v = val.raw;
-    bool negative = false;
-    if (v < 0) {
-        negative = true;
-        v = -v;
-    }
+    bool negative = val.raw < 0;
+    /* Unsigned negation is defined even for the minimum signed value. */
+    __uint128_t v = (__uint128_t)val.raw;
+    if (negative) v = -v;
 
     if (decimals < 0) decimals = 2;
     if (decimals > COFFER_FP_SCALE) decimals = COFFER_FP_SCALE;
 
-    __int128_t whole = v / COFFER_FP_SCALE_FACTOR;
-    __int128_t remainder = v % COFFER_FP_SCALE_FACTOR;
+    __uint128_t whole = v / COFFER_FP_SCALE_FACTOR;
+    __uint128_t remainder = v % COFFER_FP_SCALE_FACTOR;
 
     /* Rounding remainder to requested decimals */
     __int128_t divisor = 1;
@@ -93,11 +91,10 @@ void coffer_fp_to_string(coffer_fp_t val, char *buffer, size_t buffer_size, int 
         divisor *= 10;
     }
 
-    __int128_t frac = remainder / divisor;
-    __int128_t next_digit = (remainder / (divisor / 10)) % 10;
-    if (divisor > 1 && next_digit >= 5) {
+    __uint128_t frac = remainder / divisor;
+    if (divisor > 1 && (remainder / (divisor / 10)) % 10 >= 5) {
         frac++;
-        __int128_t max_frac = 1;
+        __uint128_t max_frac = 1;
         for (int i = 0; i < decimals; i++) max_frac *= 10;
         if (frac >= max_frac) {
             whole++;
@@ -110,7 +107,7 @@ void coffer_fp_to_string(coffer_fp_t val, char *buffer, size_t buffer_size, int 
     if (whole == 0) {
         whole_str[w_idx++] = '0';
     } else {
-        __int128_t temp = whole;
+        __uint128_t temp = whole;
         char rev[64];
         int r_idx = 0;
         while (temp > 0) {
