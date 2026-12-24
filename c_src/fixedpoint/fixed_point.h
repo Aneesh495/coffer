@@ -32,6 +32,7 @@ int64_t coffer_fp_to_minor(coffer_fp_t val, int minor_scale);
 coffer_fp_t coffer_fp_add(coffer_fp_t a, coffer_fp_t b);
 coffer_fp_t coffer_fp_sub(coffer_fp_t a, coffer_fp_t b);
 coffer_fp_t coffer_fp_mul(coffer_fp_t a, coffer_fp_t b);
+/* Division truncates toward zero; false leaves out unchanged on invalid or unrepresentable result. */
 bool coffer_fp_div(coffer_fp_t a, coffer_fp_t b, coffer_fp_t *out);
 coffer_fp_t coffer_fp_abs(coffer_fp_t a);
 

@@ -156,9 +156,47 @@ coffer_fp_t coffer_fp_mul(coffer_fp_t a, coffer_fp_t b) {
     return res;
 }
 
+/* Compute unsigned magnitude without negating the signed minimum. */
+static __uint128_t fp_magnitude(__int128_t raw) {
+    __uint128_t bits = (__uint128_t)raw;
+    return raw < 0 ? (__uint128_t)0 - bits : bits;
+}
+
+/* Add a reduced remainder without an overflowing intermediate. */
+static unsigned fp_add_reduced(__uint128_t *rem, __uint128_t add, __uint128_t divisor) {
+    if (*rem >= divisor - add) {
+        *rem -= divisor - add;
+        return 1;
+    }
+    *rem += add;
+    return 0;
+}
+
 bool coffer_fp_div(coffer_fp_t a, coffer_fp_t b, coffer_fp_t *out) {
     if (!out || b.raw == 0) return false;
-    out->raw = (a.raw * COFFER_FP_SCALE_FACTOR) / b.raw;
+    const __uint128_t scale = (__uint128_t)COFFER_FP_SCALE_FACTOR;
+    const bool negative = (a.raw < 0) != (b.raw < 0);
+    const __uint128_t signed_min_mag = (__uint128_t)1 << 127;
+    const __uint128_t limit = negative ? signed_min_mag : signed_min_mag - 1;
+    const __uint128_t numerator = fp_magnitude(a.raw), divisor = fp_magnitude(b.raw);
+    const __uint128_t whole = numerator / divisor, remainder = numerator % divisor;
+    if (whole > limit / scale) return false;
+    __uint128_t fraction = 0;
+    /* The fixed scale fits in 60 bits. Maintain a reduced remainder while
+       multiplying by its bits, avoiding a wider-than-128-bit numerator. */
+    __uint128_t running = 0;
+    for (int bit = 59; bit >= 0; --bit) {
+        fraction = 2 * fraction + fp_add_reduced(&running, running, divisor);
+        if ((scale >> bit) & 1)
+            fraction += fp_add_reduced(&running, remainder, divisor);
+    }
+    const __uint128_t scaled = whole * scale;
+    if (fraction > limit - scaled) return false;
+    const __uint128_t magnitude = scaled + fraction;
+    if (!negative) out->raw = (__int128_t)magnitude;
+    else if (magnitude == signed_min_mag)
+        out->raw = -((__int128_t)(signed_min_mag - 1)) - 1;
+    else out->raw = -(__int128_t)magnitude;
     return true;
 }
 
