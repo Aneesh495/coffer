@@ -70,6 +70,24 @@ class TestIso20022Helper(unittest.TestCase):
         invalid_xml = "<Document><UnknownRoot /></Document>"
         self.assertFalse(Iso20022Helper.validate_pacs008_structure(invalid_xml))
 
+    def test_payment_fields_do_not_match_tag_suffixes(self):
+        payload = SAMPLE_PACS008.replace("<MsgId>", "<OtherMsgId>WRONG</OtherMsgId><MsgId>")
+        payload = payload.replace("<TxId>", "<OtherTxId>WRONG</OtherTxId><TxId>")
+        parsed = Iso20022Helper.parse_pacs008(payload)
+        self.assertEqual(parsed["message_id"], "MSG-2026-0001")
+        self.assertEqual(parsed["transaction_id"], "TX-8888")
+        report = SAMPLE_PACS002.replace("<MsgId>", "<OrgnlMsgId>WRONG</OrgnlMsgId><MsgId>")
+        self.assertEqual(Iso20022Helper.parse_pacs002(report)["message_id"], "MSG-STAT-001")
+
+    def test_structure_rejects_suffixes_and_unrelated_siblings(self):
+        for payload in (
+            "<Document><FakeFIToFICstmrCdtTrf><FakeGrpHdr/><FakeCdtTrfTxInf/></FakeFIToFICstmrCdtTrf></Document>",
+            "<Document><FIToFICstmrCdtTrf/><GrpHdr/><CdtTrfTxInf/></Document>",
+        ):
+            self.assertFalse(Iso20022Helper.validate_pacs008_structure(payload))
+        self.assertTrue(Iso20022Helper.validate_pacs008_structure(
+            "<Document><FIToFICstmrCdtTrf><GrpHdr/><CdtTrfTxInf/></FIToFICstmrCdtTrf></Document>"))
+
     def test_parse_pacs002(self):
         res = Iso20022Helper.parse_pacs002(SAMPLE_PACS002)
         self.assertEqual(res["message_id"], "MSG-STAT-001")
